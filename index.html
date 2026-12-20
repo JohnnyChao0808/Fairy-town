@@ -670,18 +670,19 @@ const memSimon=()=>{
 
 /* 記憶：星星在哪裡 */
 const memSpots=()=>{
-  const age=S.kid.age,N=age<=4?3:4,K=age<=4?3:age===5?4:5,R=4;G.qs=Array(R).fill(0);G.t=R;
+  const age=S.kid.age,N=age<=5?4:5,K0=age<=4?3:age===5?4:5,MOON=age<=4?0:age===5?1:2,SHOW=age<=4?3000:age===5?2500:2000,R=4;G.qs=Array(R).fill(0);G.t=R;
   shell('owl','記住星星在哪裡！',`<div class="spots" style="--n:${N}">${Array.from({length:N*N},(_,i)=>`<button class="spot" aria-label="格子 ${i+1}"></button>`).join('')}</div>`);
-  const cells=[...app.querySelectorAll('.spot')];let tg=[],found=0,bad=0,input=false;
+  const cells=[...app.querySelectorAll('.spot')];let tg=[],mo=[],K=K0,found=0,bad=0,input=false;
   const next=()=>{G.i++;if(G.i<R)round();else{G.msg=`${R}次裡面，你有${G.c}次把星星全部找對！`;finish()}};
   const end=()=>{input=false;if(!bad){G.c++;burst();speak(pick(PRAISE))}else{tg.forEach(i=>{if(!cells[i].textContent){cells[i].textContent='⭐';cells[i].classList.add('show')}});speak('星星原來在這裡，下一次加油！')}later(1900,next)};
-  const round=()=>{setDots();cells.forEach(c=>{c.textContent='';c.className='spot'});tg=shuffle([...cells.keys()]).slice(0,K);found=0;bad=0;input=false;
-    setQ(`記住${K}顆星星在哪裡！`);tg.forEach(i=>cells[i].textContent='⭐');let sec=3;mt(`還有 ${sec} 秒`);
-    const tick=()=>{sec--;if(sec>0){mt(`還有 ${sec} 秒`);later(1000,tick)}else{tg.forEach(i=>cells[i].textContent='');input=true;mt('');setQ('星星藏在哪裡？把它們點出來！')}};
-    later(1000+K*300,tick)};
+  const round=()=>{setDots();cells.forEach(c=>{c.textContent='';c.className='spot'});K=K0+(G.i>=2?1:0);
+    const pos=shuffle([...cells.keys()]);tg=pos.slice(0,K);mo=pos.slice(K,K+MOON);found=0;bad=0;input=false;
+    setQ(MOON?`記住${K}顆星星在哪裡！月亮不用記喔！`:`記住${K}顆星星在哪裡！`);
+    later(MOON?2600:1800,()=>{tg.forEach(i=>cells[i].textContent='⭐');mo.forEach(i=>cells[i].textContent='🌙');mt('看仔細……');
+      later(SHOW,()=>{[...tg,...mo].forEach(i=>cells[i].textContent='');input=true;mt('');setQ('星星藏在哪裡？把它們點出來！')})})};
   cells.forEach((c,i)=>c.onclick=()=>{if(!input||c.textContent)return;
     if(tg.includes(i)){c.textContent='⭐';c.classList.add('got');pop(880);found++;if(found===K)end()}
-    else{c.textContent='✖';c.classList.add('bad');pop(180);bad++;if(bad>=3)end()}});
+    else{c.textContent=mo.includes(i)?'🌙':'✖';c.classList.add('bad');pop(180);bad++;if(bad>=3)end()}});
   round();
 };
 
@@ -775,7 +776,7 @@ const obsGame=()=>{
   round();
 };
 const MODES=()=>({
-  memory:[{name:'翻翻牌配對',intro:'把一樣的卡片配成一對。',run:memory},{name:'什麼不見了',intro:'先記住有哪些東西，再找出哪一個不見了。',run:memMissing},{name:'跟著我做',intro:'記住動物朋友出現的順序，再照順序點一次。',run:memSimon},{name:'星星在哪裡',intro:'記住星星的位置，等一下把它們找出來。',run:memSpots}],
+  memory:[{name:'翻翻牌配對',intro:'把一樣的卡片配成一對。',run:memory},{name:'什麼不見了',intro:'先記住有哪些東西，再找出哪一個不見了。',run:memMissing},{name:'跟著我做',intro:'記住動物朋友出現的順序，再照順序點一次。',run:memSimon},{name:'星星在哪裡',intro:'星星只會出現一下下，記住它們的位置，再把它們找出來。',run:memSpots}],
   reaction:[{name:'抓老鼠',intro:'看到小老鼠就趕快點，看到小狗不要點。',run:reaction},{name:'紅綠燈',intro:'紅燈不能按，變成綠燈就趕快按！',run:rxLight},{name:'快快找',intro:'我說找什麼，你就用最快的速度找出來。',run:rxFind},{name:'顏色氣球',intro:'氣球是什麼顏色，就按一樣顏色的按鈕。',run:rxColor}]
 });
 const finish=async()=>{
